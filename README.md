@@ -17,7 +17,8 @@
 │   ├── data/
 │   │   ├── icons.js           # Inline SVG icons
 │   │   ├── pillars.js         # 23 daily tasks, 6-month plan & free resource library
-│   │   └── mernRoadmap.js     # 30 MERN + Mobile blocks, 240+ lessons & direct doc links
+│   │   ├── mernRoadmap.js     # 30 MERN + Mobile blocks, 240+ lessons & direct doc links
+│   │   └── englishRoadmap.js  # 6-month English Swimlane Roadmap & Detailed Syllabus
 │   └── state/
 │       └── storage.js         # localStorage persistence, streak/XP/WPM & GitHub Gist sync
 └── README.md
