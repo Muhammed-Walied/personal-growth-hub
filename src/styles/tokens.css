@@ -1,0 +1,178 @@
+/* Hallmark v2.0.0 | scope: app | mode: operate | palette: deep-night-emerald-sky-amber | font: Cairo + Plus Jakarta Sans
+   critique: Daily 90-day personal command center unifying 5 life/engineering pillars with per-day logs, 12-week syllabus, and Arabic/English WPM progression tracker. */
+
+:root {
+  --font-ar: 'Cairo', system-ui, -apple-system, sans-serif;
+  --font-en: 'Plus Jakarta Sans', 'Cairo', system-ui, sans-serif;
+
+  --bg: #0b1220;
+  --surface: #141f33;
+  --surface-hover: #1b2a44;
+  --surface-subtle: #10192b;
+  --surface-input: #0b1220;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.3);
+
+  --text-primary: #eef4fb;
+  --text-secondary: #9fb0c7;
+  --text-muted: #6e819c;
+
+  --emerald: #10b981;
+  --emerald-hover: #059669;
+  --emerald-soft: rgba(16, 185, 129, 0.14);
+  --emerald-border: rgba(16, 185, 129, 0.34);
+  --emerald-text: #34d399;
+
+  --sky: #38bdf8;
+  --sky-hover: #0ea5e9;
+  --sky-soft: rgba(56, 189, 248, 0.14);
+  --sky-border: rgba(56, 189, 248, 0.34);
+  --sky-text: #7dd3fc;
+
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --amber-border: rgba(245, 158, 11, 0.34);
+  --amber-text: #fbbf24;
+
+  --teal: #14b8a6;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-text: #2dd4bf;
+
+  --indigo: #818cf8;
+  --indigo-soft: rgba(129, 140, 248, 0.15);
+  --indigo-text: #a5b4fc;
+
+  --danger: #e11d48;
+  --danger-hover: #be123c;
+  --danger-soft: rgba(225, 29, 72, 0.14);
+  --danger-text: #fda4af;
+
+  --on-accent: #04130d;
+  --on-danger: #fdf2f4;
+  --shadow-float: 0 18px 40px -12px rgba(2, 6, 23, 0.65);
+  --backdrop: rgba(2, 6, 23, 0.72);
+
+  /* MERN Swimlane Roadmap Tokens (Dark) */
+  --surface-stripe: #0e1626;
+  --axis-line: #475569;
+  --node-q1-bg: #e2e8f0;
+  --node-q1-text: #141b26;
+  --node-q2-bg: #475569;
+  --node-q2-text: #f1f5f9;
+  --fe-1: #5c4314;
+  --fe-2: #7a5616;
+  --fe-3: #996715;
+  --fe-text: #fef3c7;
+  --fe-icon: #f59e0b;
+  --be-1: #163d52;
+  --be-2: #1b506b;
+  --be-3: #1f6485;
+  --be-text: #e0f2fe;
+  --be-icon: #38bdf8;
+  --db-1: #124230;
+  --db-2: #16593f;
+  --db-3: #1b704f;
+  --db-text: #d1fae5;
+  --db-icon: #34d399;
+  --ops-1: #312859;
+  --ops-2: #413575;
+  --ops-3: #524391;
+  --ops-text: #ede9fe;
+  --ops-icon: #a78bfa;
+  --mob-1: #5a2434;
+  --mob-2: #752d43;
+  --mob-3: #913652;
+  --mob-text: #ffe4ec;
+  --mob-icon: #fb7185;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-med: 240ms;
+}
+
+[data-theme="light"] {
+  --bg: #edf2f7;
+  --surface: #fbfdff;
+  --surface-hover: #f2f6fb;
+  --surface-subtle: #f4f7fb;
+  --surface-input: #f4f7fb;
+  --border: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.22);
+
+  --text-primary: #101b2d;
+  --text-secondary: #475569;
+  --text-muted: #5d6e85;
+
+  --emerald: #047857;
+  --emerald-hover: #065f46;
+  --emerald-soft: rgba(4, 120, 87, 0.1);
+  --emerald-border: rgba(4, 120, 87, 0.3);
+  --emerald-text: #047857;
+
+  --sky: #0369a1;
+  --sky-hover: #075985;
+  --sky-soft: rgba(3, 105, 161, 0.1);
+  --sky-border: rgba(3, 105, 161, 0.3);
+  --sky-text: #0369a1;
+
+  --amber: #b45309;
+  --amber-soft: rgba(180, 83, 9, 0.11);
+  --amber-border: rgba(180, 83, 9, 0.3);
+  --amber-text: #92400e;
+
+  --teal: #0f766e;
+  --teal-soft: rgba(15, 118, 110, 0.1);
+  --teal-text: #0f766e;
+
+  --indigo: #4338ca;
+  --indigo-soft: rgba(67, 56, 202, 0.1);
+  --indigo-text: #4338ca;
+
+  --danger: #be123c;
+  --danger-hover: #9f1239;
+  --danger-soft: rgba(190, 18, 60, 0.1);
+  --danger-text: #be123c;
+
+  --on-accent: #f4f8fb;
+  --on-danger: #fdf2f4;
+  --shadow-float: 0 16px 36px -10px rgba(15, 23, 42, 0.16);
+  --backdrop: rgba(15, 23, 42, 0.5);
+
+  /* MERN Swimlane Roadmap Tokens (Light — matches reference) */
+  --surface-stripe: #f1f3f6;
+  --axis-line: #232a36;
+  --node-q1-bg: #232a36;
+  --node-q1-text: #f7f9fc;
+  --node-q2-bg: #6b7688;
+  --node-q2-text: #f7f9fc;
+  --fe-1: #fde9a9;
+  --fe-2: #f4cb6e;
+  --fe-3: #e39e45;
+  --fe-text: #2a1802;
+  --fe-icon: #d8962e;
+  --be-1: #bde5f4;
+  --be-2: #8ecce2;
+  --be-3: #68b0cc;
+  --be-text: #0a2a38;
+  --be-icon: #4d9cb8;
+  --db-1: #bfead5;
+  --db-2: #87d6b1;
+  --db-3: #57be90;
+  --db-text: #082e1d;
+  --db-icon: #2d9d6c;
+  --ops-1: #cfc6f2;
+  --ops-2: #aea1e0;
+  --ops-3: #8a7bc4;
+  --ops-text: #1e1640;
+  --ops-icon: #7e6eb8;
+  --mob-1: #fcd2dc;
+  --mob-2: #f4a4b8;
+  --mob-3: #e37995;
+  --mob-text: #3d0c1a;
+  --mob-icon: #d64e73;
+}

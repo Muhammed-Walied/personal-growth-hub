@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="متتبع خطة التحول الشاملة خلال 6 شهور (180 يوم): العبادة والقرآن، الإنجليزية، خريطة MERN + React Native التفاعلية بدروس تفصيلية ومصادر مجانية، وسرعة الكتابة.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b1220'/><path d='M7 22l5-12h4l5 12h-3.5l-1-2.8h-5L10.5 22H7zm5.5-5.6h3l-1.5-4.2-1.5 4.2z' fill='%2310b981'/></svg>">
+  <title>خطة التحول الشاملة (6 شهور): متتبع يومي وخريطة MERN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/tokens.css">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="dashboard-header">
+      <div class="header-top">
+        <div class="title-group">
+          <h1 class="app-title">خطة التحول الشاملة (6 شهور / 5 محاور)</h1>
+          <p class="app-subtitle">العبادة (دائم)، الكيبورد (3 شهور)، Node.js (4 شهور)، React وRN (5 شهور)، الإنجليزية (6 شهور) مع خريطة MERN + Mobile ومزامنة سحابية.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-sky" id="openSyncBtn">مزامنة بين الأجهزة</button>
+          <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع">
+            <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button type="button" class="btn btn-danger-ghost" id="resetBtn">إعادة ضبط</button>
+        </div>
+      </div>
+
+      <!-- Daily Date Bar -->
+      <div class="daily-bar">
+        <div class="date-nav">
+          <button type="button" class="btn btn-icon" id="prevDayBtn" aria-label="اليوم السابق">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="date-picker-wrap">
+            <span id="selectedDateLabel">اليوم</span>
+            <input type="date" class="date-input" id="datePickerInput" aria-label="اختر التاريخ">
+          </div>
+          <button type="button" class="btn btn-icon" id="nextDayBtn" aria-label="اليوم التالي">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" class="btn btn-sky" id="jumpTodayBtn" hidden>العودة لليوم</button>
+        </div>
+
+        <div class="journey-badges">
+          <span class="pill pill-emerald num ltr" id="journeyPill">0 / 180 يوم</span>
+          <span class="pill pill-amber num" id="streakPill">سلسلة: 0 أيام</span>
+          <span class="pill pill-sky num ltr" id="xpPill">0 XP</span>
+        </div>
+      </div>
+
+      <!-- Daily Progress -->
+      <div class="progress-panel">
+        <div class="progress-meta">
+          <span class="progress-label" id="dailyLabel">إنجاز اليوم</span>
+          <div class="progress-numbers">
+            <span id="dailyCount" class="num ltr">0 / 23</span>
+            <span id="dailyPercent" class="progress-percent num ltr">0%</span>
+          </div>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dailyProgressBar">
+          <div class="progress-fill" id="dailyProgressFill"></div>
+        </div>
+        <div class="activity-strip-wrap">
+          <span class="activity-strip-label">سجل آخر 14 يوم (اضغط على أي يوم للعرض أو التعديل)</span>
+          <div class="activity-strip" id="activityStrip"></div>
+        </div>
+      </div>
+
+      <!-- View Mode & Pillar Filter -->
+      <div class="toolbar-row">
+        <div class="tab-group" role="tablist" aria-label="طريقة العرض">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-view="daily">المهام اليومية</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="mern">خريطة MERN التفاعلية</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="weeks">خطة الـ 6 شهور</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="resources">مكتبة المصادر المجانية</button>
+        </div>
+        <div class="tab-group" id="pillarFilterBar" role="tablist" aria-label="تصفية المحاور">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-pillar="all">الكل</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-pillar="deen">العبادة</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-pillar="english">الإنجليزي</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-pillar="node">Node.js</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-pillar="frontend">React &amp; RN</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-pillar="typing">الكيبورد</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="mainContent" aria-live="polite"></main>
+
+    <!-- Daily Journal / Reflection -->
+    <section class="notes-panel" aria-labelledby="dailyNotesHeading">
+      <div class="notes-head">
+        <h2 class="notes-title" id="dailyNotesHeading">ملخص وملاحظات اليوم</h2>
+        <span class="tip-badge" id="noteStatus">حفظ تلقائي</span>
+      </div>
+      <textarea class="notes-textarea" id="dailyNoteInput" placeholder="اكتب ماذا أنجزت اليوم، أي نقطة صعبة في Node.js أو React، أو كلمات إنجليزية جديدة..."></textarea>
+    </section>
+  </div>
+
+  <!-- MERN Skill Inspector Side Drawer -->
+  <dialog id="inspectorDrawer" class="inspector" aria-labelledby="drawerTitle">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="drawerTitle">الموضوع</h2>
+        <p style="margin:4px 0 0;font-size:0.8125rem;color:var(--text-secondary);" id="drawerMeta"></p>
+      </div>
+      <button type="button" class="btn btn-icon" id="closeDrawerBtn" aria-label="إغلاق">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="inspector-body">
+      <div>
+        <h3 class="drawer-section-title">حالتك في الموضوع ده:</h3>
+        <div class="status-picker" id="statusPicker">
+          <button type="button" class="status-opt" data-val="todo">لسه هتعلمه</button>
+          <button type="button" class="status-opt" data-val="learning">بتعلمه حالياً</button>
+          <button type="button" class="status-opt" data-val="known">عارفه بالفعل</button>
+        </div>
+      </div>
+      <div>
+        <h3 class="drawer-section-title">النقاط اللي لازم تتقنها هنا:</h3>
+        <ul class="subtopic-list" id="subtopicList"></ul>
+      </div>
+      <div class="project-box" id="projectBox"></div>
+      <div>
+        <h3 class="drawer-section-title">مصادر مجانية للتعلم (إنجليزي + عربي):</h3>
+        <ul class="resource-items" id="inspectorResList"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Cross-Device Cloud Sync & Backup Dialog -->
+  <dialog id="syncDialog" aria-labelledby="syncTitle">
+    <div class="modal-header">
+      <h2 class="modal-title" id="syncTitle">مزامنة التقدم بين الأجهزة</h2>
+      <button type="button" class="btn btn-icon" id="closeSyncBtn" aria-label="إغلاق">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <p style="margin:0;font-size:0.875rem;color:var(--text-secondary);">احفظ تقدمك في GitHub Gist خاص بك لمزامنته بين الموبايل واللابتوب (تحتاج Token بصلاحية <code class="ltr">gist</code> فقط)، أو صدّر/استورد ملف JSON.</p>
+      <div class="wpm-field" style="width:100%;">
+        <label class="wpm-label" for="syncTokenInput">GitHub Personal Access Token (gist scope)</label>
+        <input class="wpm-input ltr" style="width:100%;" id="syncTokenInput" type="password" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off">
+      </div>
+      <div class="wpm-field" style="width:100%;">
+        <label class="wpm-label" for="syncGistInput">Gist ID (اتركه فارغاً في أول رفع ليُنشأ تلقائياً)</label>
+        <input class="wpm-input ltr" style="width:100%;" id="syncGistInput" type="text" placeholder="e.g. a1b2c3d4e5f6..." autocomplete="off">
+      </div>
+      <p id="syncStatusText" style="margin:0;font-size:0.8125rem;color:var(--sky-text);"></p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn btn-primary" id="pushSyncBtn">رفع التقدم للسحابة</button>
+        <button type="button" class="btn btn-sky" id="pullSyncBtn">جلب التقدم من السحابة</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border);">
+        <button type="button" class="btn" id="exportJsonBtn">تصدير نسخة JSON</button>
+        <label class="btn" style="cursor:pointer;">
+          <span>استيراد JSON</span>
+          <input type="file" id="importJsonInput" accept="application/json" hidden>
+        </label>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Reset Confirmation Dialog -->
+  <dialog id="resetDialog" aria-labelledby="resetTitle">
+    <div class="modal-header">
+      <h2 class="modal-title" id="resetTitle">إعادة ضبط السجل</h2>
+      <button type="button" class="btn btn-icon" id="closeResetBtn" aria-label="إغلاق">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;color:var(--text-secondary);font-size:0.9375rem;">هل تريد مسح سجل الأيام والـ WPM والملاحظات وخريطة MERN والبدء من جديد؟</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn" id="cancelResetBtn">إلغاء</button>
+        <button type="button" class="btn btn-danger-solid" id="confirmResetBtn">مسح الكل</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
