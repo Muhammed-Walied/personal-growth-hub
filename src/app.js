@@ -1,6 +1,7 @@
 import { ICONS, MERN_ICONS } from './data/icons.js';
 import { PILLARS, WEEKS, RESOURCES, ALL_TASKS } from './data/pillars.js';
 import { MERN_LANES, ALL_MERN_BLOCKS, getLessonUrl } from './data/mernRoadmap.js';
+import { ENGLISH_LANES, ALL_ENGLISH_BLOCKS, getEnglishLessonUrl } from './data/englishRoadmap.js';
 import {
   JOURNEY_DAYS,
   TASK_XP,
@@ -25,10 +26,40 @@ import {
 
 let state = loadState();
 let selectedDate = todayISO();
-let activeMernBlockId = null;
+let activeRoadmapKind = 'mern';
+let activeBlockId = null;
 
-function getMernStatus(id) {
-  return state.mernStatus[id] || 'todo';
+function getRoadmapMeta(kind) {
+  if (kind === 'english') {
+    return {
+      kind: 'english',
+      lanes: ENGLISH_LANES,
+      blocks: ALL_ENGLISH_BLOCKS,
+      statusMap: state.engStatus,
+      subtopicsMap: state.engSubtopics,
+      getFilter: () => state.engFilter,
+      setFilter: (v) => { state.engFilter = v; },
+      getLayout: () => state.engLayout,
+      setLayout: (v) => { state.engLayout = v; },
+      getUrl: getEnglishLessonUrl
+    };
+  }
+  return {
+    kind: 'mern',
+    lanes: MERN_LANES,
+    blocks: ALL_MERN_BLOCKS,
+    statusMap: state.mernStatus,
+    subtopicsMap: state.mernSubtopics,
+    getFilter: () => state.mernFilter,
+    setFilter: (v) => { state.mernFilter = v; },
+    getLayout: () => state.mernLayout,
+    setLayout: (v) => { state.mernLayout = v; },
+    getUrl: getLessonUrl
+  };
+}
+
+function getBlockStatus(kind, id) {
+  return getRoadmapMeta(kind).statusMap[id] || 'todo';
 }
 
 function escapeHtml(str) {
@@ -137,14 +168,15 @@ function updateHeaderStats() {
   renderActivityStrip();
 }
 
-function syncBlockStatusFromSubtopics(bid) {
-  const block = ALL_MERN_BLOCKS.find((x) => x.id === bid);
+function syncBlockStatusFromSubtopics(kind, bid) {
+  const rm = getRoadmapMeta(kind);
+  const block = rm.blocks.find((x) => x.id === bid);
   if (!block) return;
-  const subMap = state.mernSubtopics[bid] || {};
+  const subMap = rm.subtopicsMap[bid] || {};
   const done = block.subtopics.filter((_, i) => subMap[i]).length;
-  if (done === block.subtopics.length) state.mernStatus[bid] = 'known';
-  else if (done > 0) state.mernStatus[bid] = 'learning';
-  else if (state.mernStatus[bid] === 'known' || state.mernStatus[bid] === 'learning') state.mernStatus[bid] = 'todo';
+  if (done === block.subtopics.length) rm.statusMap[bid] = 'known';
+  else if (done > 0) rm.statusMap[bid] = 'learning';
+  else if (rm.statusMap[bid] === 'known' || rm.statusMap[bid] === 'learning') rm.statusMap[bid] = 'todo';
 }
 
 function getMonthRangeLabel(b) {
@@ -152,37 +184,40 @@ function getMonthRangeLabel(b) {
   return b.span === 1 ? `شهر ${b.start}` : `شهر ${b.start}-${endM}`;
 }
 
-function renderMernView() {
-  const totalB = ALL_MERN_BLOCKS.length;
-  const knownB = ALL_MERN_BLOCKS.filter((b) => getMernStatus(b.id) === 'known').length;
-  const learningB = ALL_MERN_BLOCKS.filter((b) => getMernStatus(b.id) === 'learning').length;
+function renderRoadmapView(kind) {
+  const rm = getRoadmapMeta(kind);
+  const curFilter = rm.getFilter();
+  const curLayout = rm.getLayout();
+  const totalB = rm.blocks.length;
+  const knownB = rm.blocks.filter((b) => getBlockStatus(kind, b.id) === 'known').length;
+  const learningB = rm.blocks.filter((b) => getBlockStatus(kind, b.id) === 'learning').length;
   const todoB = totalB - knownB - learningB;
 
-  const totalLessons = ALL_MERN_BLOCKS.reduce((acc, b) => acc + b.subtopics.length, 0);
-  const doneLessons = ALL_MERN_BLOCKS.reduce((acc, b) => {
-    const m = state.mernSubtopics[b.id] || {};
+  const totalLessons = rm.blocks.reduce((acc, b) => acc + b.subtopics.length, 0);
+  const doneLessons = rm.blocks.reduce((acc, b) => {
+    const m = rm.subtopicsMap[b.id] || {};
     return acc + b.subtopics.filter((_, i) => m[i]).length;
   }, 0);
-  const mernPct = totalLessons ? Math.round((doneLessons / totalLessons) * 100) : 0;
+  const pct = totalLessons ? Math.round((doneLessons / totalLessons) * 100) : 0;
 
   let bodyHtml = '';
-  if (state.mernLayout === 'syllabus') {
-    bodyHtml = `<div class="syllabus-grid">${MERN_LANES.map((lane) => {
+  if (curLayout === 'syllabus') {
+    bodyHtml = `<div class="syllabus-grid">${rm.lanes.map((lane) => {
       const laneTotalL = lane.blocks.reduce((a, b) => a + b.subtopics.length, 0);
       const laneDoneL = lane.blocks.reduce((a, b) => {
-        const m = state.mernSubtopics[b.id] || {};
+        const m = rm.subtopicsMap[b.id] || {};
         return a + b.subtopics.filter((_, i) => m[i]).length;
       }, 0);
 
       const groupsHtml = lane.blocks.map((b, bIdx) => {
-        const st = getMernStatus(b.id);
-        if (state.mernFilter !== 'all' && st !== state.mernFilter) return '';
-        const subMap = state.mernSubtopics[b.id] || {};
+        const st = getBlockStatus(kind, b.id);
+        if (curFilter !== 'all' && st !== curFilter) return '';
+        const subMap = rm.subtopicsMap[b.id] || {};
         const subDone = b.subtopics.filter((_, i) => subMap[i]).length;
         return `
           <div class="syllabus-group">
             <div class="syllabus-group-head">
-              <button type="button" class="syllabus-group-title ltr" data-mern-block="${b.id}" style="text-align:right;">${bIdx + 1}. ${escapeHtml(b.title)}</button>
+              <button type="button" class="syllabus-group-title ltr" data-rm-kind="${kind}" data-mern-block="${b.id}" style="text-align:right;">${bIdx + 1}. ${escapeHtml(b.title)}</button>
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="tip-badge">${escapeHtml(getMonthRangeLabel(b))}</span>
                 <span class="tip-badge num ltr">${subDone}/${b.subtopics.length} درس</span>
@@ -191,11 +226,11 @@ function renderMernView() {
             <ul class="syllabus-lessons">
               ${b.subtopics.map((topic, idx) => {
                 const isChecked = Boolean(subMap[idx]);
-                const lessonUrl = getLessonUrl(b, topic);
+                const lessonUrl = rm.getUrl(b, topic);
                 return `
                   <li class="syllabus-lesson" data-done="${isChecked}">
-                    <input type="checkbox" id="syl-${b.id}-${idx}" data-syl-block="${b.id}" data-syl-idx="${idx}" ${isChecked ? 'checked' : ''}>
-                    <label for="syl-${b.id}-${idx}" class="ltr">${escapeHtml(topic)}</label>
+                    <input type="checkbox" id="syl-${kind}-${b.id}-${idx}" data-rm-kind="${kind}" data-syl-block="${b.id}" data-syl-idx="${idx}" ${isChecked ? 'checked' : ''}>
+                    <label for="syl-${kind}-${b.id}-${idx}" class="ltr">${escapeHtml(topic)}</label>
                     <a href="${escapeHtml(lessonUrl)}" target="_blank" rel="noopener noreferrer" class="lesson-link" title="افتح شرح الدرس">
                       <span>اقرأ</span>
                       ${ICONS.external}
@@ -225,18 +260,18 @@ function renderMernView() {
       `;
     }).join('')}</div>`;
   } else {
-    const lanesHtml = MERN_LANES.map((lane) => {
+    const lanesHtml = rm.lanes.map((lane) => {
       const laneTotalL = lane.blocks.reduce((a, b) => a + b.subtopics.length, 0);
       const laneDoneL = lane.blocks.reduce((a, b) => {
-        const m = state.mernSubtopics[b.id] || {};
+        const m = rm.subtopicsMap[b.id] || {};
         return a + b.subtopics.filter((_, i) => m[i]).length;
       }, 0);
 
       const blocksHtml = lane.blocks.map((b, bIdx) => {
-        const st = getMernStatus(b.id);
-        const dimmed = state.mernFilter !== 'all' && st !== state.mernFilter;
+        const st = getBlockStatus(kind, b.id);
+        const dimmed = curFilter !== 'all' && st !== curFilter;
         const badge = st === 'known' ? ICONS.check : st === 'learning' ? MERN_ICONS.play : '';
-        const subMap = state.mernSubtopics[b.id] || {};
+        const subMap = rm.subtopicsMap[b.id] || {};
         const subDone = b.subtopics.filter((_, i) => subMap[i]).length;
         const ratio = b.subtopics.length ? subDone / b.subtopics.length : 0;
         const firstTwo = b.subtopics.slice(0, 2).map((s) => s.split('(')[0].trim()).join(' · ');
@@ -244,6 +279,7 @@ function renderMernView() {
           <button type="button"
             class="skill-block skill-block--${lane.id}-${b.grade}"
             style="grid-column:${b.start} / span ${b.span};grid-row:${b.row};"
+            data-rm-kind="${kind}"
             data-mern-block="${b.id}"
             data-status="${st}"
             data-dimmed="${dimmed}"
@@ -295,19 +331,19 @@ function renderMernView() {
   mainContent.innerHTML = `
     <div class="mern-controls">
       <div class="tab-group" role="tablist" aria-label="تبديل شكل الخريطة">
-        <button type="button" class="tab-btn" role="tab" aria-selected="${state.mernLayout === 'board'}" data-mern-layout="board">خريطة المسارات</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="${state.mernLayout === 'syllabus'}" data-mern-layout="syllabus">الدروس التفصيلية (${doneLessons}/${totalLessons})</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="${curLayout === 'board'}" data-rm-kind="${kind}" data-mern-layout="board">خريطة المسارات</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="${curLayout === 'syllabus'}" data-rm-kind="${kind}" data-mern-layout="syllabus">الدروس التفصيلية (${doneLessons}/${totalLessons})</button>
       </div>
-      <div class="tab-group" role="tablist" aria-label="تصفية خريطة MERN">
-        <button type="button" class="tab-btn" role="tab" aria-selected="${state.mernFilter === 'all'}" data-mern-filter="all">الكل (${totalB})</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="${state.mernFilter === 'todo'}" data-mern-filter="todo">اللي لسه هتعلمه (${todoB})</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="${state.mernFilter === 'learning'}" data-mern-filter="learning">قيد التعلم (${learningB})</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="${state.mernFilter === 'known'}" data-mern-filter="known">عارفها (${knownB})</button>
+      <div class="tab-group" role="tablist" aria-label="تصفية الخريطة">
+        <button type="button" class="tab-btn" role="tab" aria-selected="${curFilter === 'all'}" data-rm-kind="${kind}" data-mern-filter="all">الكل (${totalB})</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="${curFilter === 'todo'}" data-rm-kind="${kind}" data-mern-filter="todo">اللي لسه هتعلمه (${todoB})</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="${curFilter === 'learning'}" data-rm-kind="${kind}" data-mern-filter="learning">قيد التعلم (${learningB})</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="${curFilter === 'known'}" data-rm-kind="${kind}" data-mern-filter="known">عارفها (${knownB})</button>
       </div>
       <div class="mern-progress-inline">
         <span>الجاهزية:</span>
-        <div class="progress-track"><div class="progress-fill" style="transform:scaleX(${mernPct / 100})"></div></div>
-        <span class="num ltr">${mernPct}%</span>
+        <div class="progress-track"><div class="progress-fill" style="transform:scaleX(${pct / 100})"></div></div>
+        <span class="num ltr">${pct}%</span>
       </div>
     </div>
     ${bodyHtml}
@@ -317,8 +353,8 @@ function renderMernView() {
 function renderMain() {
   pillarFilterBar.hidden = state.view !== 'daily';
 
-  if (state.view === 'mern') {
-    renderMernView();
+  if (state.view === 'mern' || state.view === 'english') {
+    renderRoadmapView(state.view);
     updateHeaderStats();
     return;
   }
@@ -492,11 +528,13 @@ const subtopicList = document.getElementById('subtopicList');
 const projectBox = document.getElementById('projectBox');
 const inspectorResList = document.getElementById('inspectorResList');
 
-function renderInspector(blockId) {
-  const b = ALL_MERN_BLOCKS.find((x) => x.id === blockId);
+function renderInspector(kind, blockId) {
+  const rm = getRoadmapMeta(kind);
+  const b = rm.blocks.find((x) => x.id === blockId);
   if (!b) return;
-  activeMernBlockId = blockId;
-  const st = getMernStatus(blockId);
+  activeRoadmapKind = kind;
+  activeBlockId = blockId;
+  const st = getBlockStatus(kind, blockId);
   drawerTitle.textContent = b.title;
   const endM = b.start + b.span - 1;
   const mRange = b.span === 1 ? `الشهر ${b.start}` : `الشهر ${b.start} إلى ${endM}`;
@@ -506,12 +544,12 @@ function renderInspector(blockId) {
     btn.dataset.selected = String(btn.dataset.val === st);
   });
 
-  const subMap = state.mernSubtopics[blockId] || {};
+  const subMap = rm.subtopicsMap[blockId] || {};
   subtopicList.innerHTML = b.subtopics.map((t, idx) => `
     <li class="subtopic-item">
       <input type="checkbox" id="msub-${idx}" data-msub-idx="${idx}" ${subMap[idx] ? 'checked' : ''}>
       <label for="msub-${idx}" class="ltr">${escapeHtml(t)}</label>
-      <a href="${escapeHtml(getLessonUrl(b, t))}" target="_blank" rel="noopener noreferrer" class="lesson-link" title="افتح شرح الدرس">
+      <a href="${escapeHtml(rm.getUrl(b, t))}" target="_blank" rel="noopener noreferrer" class="lesson-link" title="افتح شرح الدرس">
         <span>اقرأ</span>
         ${ICONS.external}
       </a>
@@ -538,21 +576,23 @@ function renderInspector(blockId) {
 mainContent.addEventListener('click', (e) => {
   const layoutBtn = e.target.closest('[data-mern-layout]');
   if (layoutBtn) {
-    state.mernLayout = layoutBtn.dataset.mernLayout;
+    const rm = getRoadmapMeta(layoutBtn.dataset.rmKind || 'mern');
+    rm.setLayout(layoutBtn.dataset.mernLayout);
     saveState(state);
     renderMain();
     return;
   }
   const mernFilterBtn = e.target.closest('[data-mern-filter]');
   if (mernFilterBtn) {
-    state.mernFilter = mernFilterBtn.dataset.mernFilter;
+    const rm = getRoadmapMeta(mernFilterBtn.dataset.rmKind || 'mern');
+    rm.setFilter(mernFilterBtn.dataset.mernFilter);
     saveState(state);
     renderMain();
     return;
   }
   const blockBtn = e.target.closest('[data-mern-block]');
   if (blockBtn) {
-    renderInspector(blockBtn.dataset.mernBlock);
+    renderInspector(blockBtn.dataset.rmKind || 'mern', blockBtn.dataset.mernBlock);
     inspectorDrawer.showModal();
   }
 });
@@ -560,11 +600,13 @@ mainContent.addEventListener('click', (e) => {
 mainContent.addEventListener('change', (e) => {
   const syl = e.target.closest('[data-syl-block]');
   if (syl) {
+    const kind = syl.dataset.rmKind || 'mern';
+    const rm = getRoadmapMeta(kind);
     const bid = syl.dataset.sylBlock;
     const idx = syl.dataset.sylIdx;
-    if (!state.mernSubtopics[bid]) state.mernSubtopics[bid] = {};
-    state.mernSubtopics[bid][idx] = syl.checked;
-    syncBlockStatusFromSubtopics(bid);
+    if (!rm.subtopicsMap[bid]) rm.subtopicsMap[bid] = {};
+    rm.subtopicsMap[bid][idx] = syl.checked;
+    syncBlockStatusFromSubtopics(kind, bid);
     saveState(state);
     renderMain();
     return;
@@ -613,29 +655,31 @@ inspectorDrawer.addEventListener('click', (e) => {
 
 statusPicker.addEventListener('click', (e) => {
   const btn = e.target.closest('.status-opt');
-  if (!btn || !activeMernBlockId) return;
+  if (!btn || !activeBlockId) return;
+  const rm = getRoadmapMeta(activeRoadmapKind);
   const val = btn.dataset.val;
-  state.mernStatus[activeMernBlockId] = val;
-  const b = ALL_MERN_BLOCKS.find((x) => x.id === activeMernBlockId);
+  rm.statusMap[activeBlockId] = val;
+  const b = rm.blocks.find((x) => x.id === activeBlockId);
   if (b && val === 'known') {
-    state.mernSubtopics[activeMernBlockId] = {};
-    b.subtopics.forEach((_, i) => { state.mernSubtopics[activeMernBlockId][i] = true; });
+    rm.subtopicsMap[activeBlockId] = {};
+    b.subtopics.forEach((_, i) => { rm.subtopicsMap[activeBlockId][i] = true; });
   } else if (b && val === 'todo') {
-    state.mernSubtopics[activeMernBlockId] = {};
+    rm.subtopicsMap[activeBlockId] = {};
   }
   saveState(state);
-  renderInspector(activeMernBlockId);
+  renderInspector(activeRoadmapKind, activeBlockId);
   renderMain();
 });
 
 subtopicList.addEventListener('change', (e) => {
   const chk = e.target.closest('[data-msub-idx]');
-  if (!chk || !activeMernBlockId) return;
-  if (!state.mernSubtopics[activeMernBlockId]) state.mernSubtopics[activeMernBlockId] = {};
-  state.mernSubtopics[activeMernBlockId][chk.dataset.msubIdx] = chk.checked;
-  syncBlockStatusFromSubtopics(activeMernBlockId);
+  if (!chk || !activeBlockId) return;
+  const rm = getRoadmapMeta(activeRoadmapKind);
+  if (!rm.subtopicsMap[activeBlockId]) rm.subtopicsMap[activeBlockId] = {};
+  rm.subtopicsMap[activeBlockId][chk.dataset.msubIdx] = chk.checked;
+  syncBlockStatusFromSubtopics(activeRoadmapKind, activeBlockId);
   saveState(state);
-  renderInspector(activeMernBlockId);
+  renderInspector(activeRoadmapKind, activeBlockId);
   renderMain();
 });
 

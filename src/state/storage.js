@@ -41,6 +41,10 @@ export function defaultState() {
     mernLayout: 'board',
     mernStatus: {},
     mernSubtopics: {},
+    engFilter: 'all',
+    engLayout: 'board',
+    engStatus: {},
+    engSubtopics: {},
     updatedAt: 0
   };
 }
@@ -55,7 +59,9 @@ export function loadState() {
       ...parsed,
       dailyLogs: parsed.dailyLogs || {},
       mernStatus: parsed.mernStatus || {},
-      mernSubtopics: parsed.mernSubtopics || {}
+      mernSubtopics: parsed.mernSubtopics || {},
+      engStatus: parsed.engStatus || {},
+      engSubtopics: parsed.engSubtopics || {}
     };
   } catch {
     return defaultState();
