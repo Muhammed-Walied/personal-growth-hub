@@ -137,23 +137,44 @@ function updateHeaderStats() {
   renderActivityStrip();
 }
 
+function syncBlockStatusFromSubtopics(bid) {
+  const block = ALL_MERN_BLOCKS.find((x) => x.id === bid);
+  if (!block) return;
+  const subMap = state.mernSubtopics[bid] || {};
+  const done = block.subtopics.filter((_, i) => subMap[i]).length;
+  if (done === block.subtopics.length) state.mernStatus[bid] = 'known';
+  else if (done > 0) state.mernStatus[bid] = 'learning';
+  else if (state.mernStatus[bid] === 'known' || state.mernStatus[bid] === 'learning') state.mernStatus[bid] = 'todo';
+}
+
+function getMonthRangeLabel(b) {
+  const endM = b.start + b.span - 1;
+  return b.span === 1 ? `شهر ${b.start}` : `شهر ${b.start}-${endM}`;
+}
+
 function renderMernView() {
   const totalB = ALL_MERN_BLOCKS.length;
   const knownB = ALL_MERN_BLOCKS.filter((b) => getMernStatus(b.id) === 'known').length;
   const learningB = ALL_MERN_BLOCKS.filter((b) => getMernStatus(b.id) === 'learning').length;
   const todoB = totalB - knownB - learningB;
-  const mernPct = totalB ? Math.round((knownB / totalB) * 100) : 0;
 
   const totalLessons = ALL_MERN_BLOCKS.reduce((acc, b) => acc + b.subtopics.length, 0);
   const doneLessons = ALL_MERN_BLOCKS.reduce((acc, b) => {
     const m = state.mernSubtopics[b.id] || {};
     return acc + b.subtopics.filter((_, i) => m[i]).length;
   }, 0);
+  const mernPct = totalLessons ? Math.round((doneLessons / totalLessons) * 100) : 0;
 
   let bodyHtml = '';
   if (state.mernLayout === 'syllabus') {
     bodyHtml = `<div class="syllabus-grid">${MERN_LANES.map((lane) => {
-      const groupsHtml = lane.blocks.map((b) => {
+      const laneTotalL = lane.blocks.reduce((a, b) => a + b.subtopics.length, 0);
+      const laneDoneL = lane.blocks.reduce((a, b) => {
+        const m = state.mernSubtopics[b.id] || {};
+        return a + b.subtopics.filter((_, i) => m[i]).length;
+      }, 0);
+
+      const groupsHtml = lane.blocks.map((b, bIdx) => {
         const st = getMernStatus(b.id);
         if (state.mernFilter !== 'all' && st !== state.mernFilter) return '';
         const subMap = state.mernSubtopics[b.id] || {};
@@ -161,8 +182,11 @@ function renderMernView() {
         return `
           <div class="syllabus-group">
             <div class="syllabus-group-head">
-              <button type="button" class="syllabus-group-title ltr" data-mern-block="${b.id}" style="text-align:right;">${escapeHtml(b.title)}</button>
-              <span class="tip-badge num ltr">${subDone}/${b.subtopics.length}</span>
+              <button type="button" class="syllabus-group-title ltr" data-mern-block="${b.id}" style="text-align:right;">${bIdx + 1}. ${escapeHtml(b.title)}</button>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="tip-badge">${escapeHtml(getMonthRangeLabel(b))}</span>
+                <span class="tip-badge num ltr">${subDone}/${b.subtopics.length} درس</span>
+              </div>
             </div>
             <ul class="syllabus-lessons">
               ${b.subtopics.map((topic, idx) => {
@@ -194,7 +218,7 @@ function renderMernView() {
                 <p class="pillar-subtitle ltr">${escapeHtml(lane.sub)}</p>
               </div>
             </div>
-            <span class="lane-stat num ltr">${lane.blocks.length} أقسام</span>
+            <span class="lane-stat num ltr">${laneDoneL} / ${laneTotalL} درس</span>
           </div>
           ${groupsHtml}
         </section>
@@ -202,23 +226,32 @@ function renderMernView() {
     }).join('')}</div>`;
   } else {
     const lanesHtml = MERN_LANES.map((lane) => {
-      const laneKnown = lane.blocks.filter((b) => getMernStatus(b.id) === 'known').length;
-      const blocksHtml = lane.blocks.map((b) => {
+      const laneTotalL = lane.blocks.reduce((a, b) => a + b.subtopics.length, 0);
+      const laneDoneL = lane.blocks.reduce((a, b) => {
+        const m = state.mernSubtopics[b.id] || {};
+        return a + b.subtopics.filter((_, i) => m[i]).length;
+      }, 0);
+
+      const blocksHtml = lane.blocks.map((b, bIdx) => {
         const st = getMernStatus(b.id);
         const dimmed = state.mernFilter !== 'all' && st !== state.mernFilter;
         const badge = st === 'known' ? ICONS.check : st === 'learning' ? MERN_ICONS.play : '';
         const subMap = state.mernSubtopics[b.id] || {};
         const subDone = b.subtopics.filter((_, i) => subMap[i]).length;
+        const ratio = b.subtopics.length ? subDone / b.subtopics.length : 0;
+        const firstTwo = b.subtopics.slice(0, 2).map((s) => s.split('(')[0].trim()).join(' · ');
         return `
           <button type="button"
             class="skill-block skill-block--${lane.id}-${b.grade}"
             style="grid-column:${b.start} / span ${b.span};grid-row:${b.row};"
             data-mern-block="${b.id}"
             data-status="${st}"
-            data-dimmed="${dimmed}">
+            data-dimmed="${dimmed}"
+            title="${escapeHtml(b.subtopics.join(' | '))}">
             ${badge ? `<span class="skill-status-badge" aria-hidden="true">${badge}</span>` : ''}
-            <span class="skill-block-title ltr">${escapeHtml(b.title)}</span>
-            <span class="skill-block-sub ltr">${escapeHtml(b.sub)} (${subDone}/${b.subtopics.length})</span>
+            <span class="skill-block-title ltr">${bIdx + 1}. ${escapeHtml(b.title)}</span>
+            <span class="skill-block-sub ltr">${subDone}/${b.subtopics.length} درس — ${escapeHtml(firstTwo)}</span>
+            <span class="skill-block-bar" aria-hidden="true"><span class="skill-block-bar-fill" style="transform:scaleX(${ratio})"></span></span>
           </button>
         `;
       }).join('');
@@ -228,7 +261,7 @@ function renderMernView() {
             <span class="lane-icon lane-icon--${lane.id}" aria-hidden="true">${MERN_ICONS[lane.id]}</span>
             <h2 class="lane-title ltr">${escapeHtml(lane.title)}</h2>
             <p class="lane-sub ltr">${escapeHtml(lane.sub)}</p>
-            <span class="lane-stat num ltr">${laneKnown} / ${lane.blocks.length}</span>
+            <span class="lane-stat num ltr">${laneDoneL} / ${laneTotalL} درس</span>
           </div>
           <div class="lane-grid">${blocksHtml}</div>
         </section>
@@ -531,12 +564,7 @@ mainContent.addEventListener('change', (e) => {
     const idx = syl.dataset.sylIdx;
     if (!state.mernSubtopics[bid]) state.mernSubtopics[bid] = {};
     state.mernSubtopics[bid][idx] = syl.checked;
-    const block = ALL_MERN_BLOCKS.find((x) => x.id === bid);
-    if (block) {
-      const done = block.subtopics.filter((_, i) => state.mernSubtopics[bid][i]).length;
-      if (done === block.subtopics.length) state.mernStatus[bid] = 'known';
-      else if (done > 0 && getMernStatus(bid) === 'todo') state.mernStatus[bid] = 'learning';
-    }
+    syncBlockStatusFromSubtopics(bid);
     saveState(state);
     renderMain();
     return;
@@ -586,7 +614,15 @@ inspectorDrawer.addEventListener('click', (e) => {
 statusPicker.addEventListener('click', (e) => {
   const btn = e.target.closest('.status-opt');
   if (!btn || !activeMernBlockId) return;
-  state.mernStatus[activeMernBlockId] = btn.dataset.val;
+  const val = btn.dataset.val;
+  state.mernStatus[activeMernBlockId] = val;
+  const b = ALL_MERN_BLOCKS.find((x) => x.id === activeMernBlockId);
+  if (b && val === 'known') {
+    state.mernSubtopics[activeMernBlockId] = {};
+    b.subtopics.forEach((_, i) => { state.mernSubtopics[activeMernBlockId][i] = true; });
+  } else if (b && val === 'todo') {
+    state.mernSubtopics[activeMernBlockId] = {};
+  }
   saveState(state);
   renderInspector(activeMernBlockId);
   renderMain();
@@ -597,7 +633,9 @@ subtopicList.addEventListener('change', (e) => {
   if (!chk || !activeMernBlockId) return;
   if (!state.mernSubtopics[activeMernBlockId]) state.mernSubtopics[activeMernBlockId] = {};
   state.mernSubtopics[activeMernBlockId][chk.dataset.msubIdx] = chk.checked;
+  syncBlockStatusFromSubtopics(activeMernBlockId);
   saveState(state);
+  renderInspector(activeMernBlockId);
   renderMain();
 });
 

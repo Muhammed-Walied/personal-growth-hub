@@ -1101,8 +1101,24 @@ dialog::backdrop {
 .skill-block-sub {
   font-size: 0.72rem;
   font-weight: 600;
-  opacity: 0.85;
-  margin-top: 2px;
+  opacity: 0.88;
+  margin-top: 4px;
+}
+
+.skill-block-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-strong);
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.skill-block-bar-fill {
+  height: 100%;
+  background-color: currentColor;
+  transform-origin: right center;
+  transition: transform var(--dur-med) var(--ease-out);
 }
 
 .skill-status-badge {
